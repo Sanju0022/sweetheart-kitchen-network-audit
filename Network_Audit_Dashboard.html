@@ -1,0 +1,605 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Sweetheart Network Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: dispatch board - data strip, tab switcher, then each tab's controls, metrics, map and working. */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --sunken:#e8ecf0;
+  --fg:#16202b; --muted:#5d6b7a; --line:#d2dae2;
+  --accent:#0b5fa5; --accent-soft:#dceaf7;
+  --hub:#c25e00; --good:#1d7a4c; --bad:#b3341f;
+  --grid:#c3cdd7; --warn-bg:#fbf0dc; --warn-fg:#7a4b00;
+  --font-ui:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --font-num:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161d; --surface:#18212b; --sunken:#121a22;
+  --fg:#e6edf3; --muted:#93a3b3; --line:#2a3744;
+  --accent:#58a6e8; --accent-soft:#17304a;
+  --hub:#e8954a; --good:#4cc38a; --bad:#f07a62;
+  --grid:#34444f; --warn-bg:#3a2c12; --warn-fg:#f1c27a; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#10161d; --surface:#18212b; --sunken:#121a22;
+  --fg:#e6edf3; --muted:#93a3b3; --line:#2a3744;
+  --accent:#58a6e8; --accent-soft:#17304a;
+  --hub:#e8954a; --good:#4cc38a; --bad:#f07a62;
+  --grid:#34444f; --warn-bg:#3a2c12; --warn-fg:#f1c27a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);margin:0;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:28px 48px}
+header{border-bottom:2px solid var(--fg);padding-bottom:14px;margin-bottom:16px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:clamp(24px,4vw,34px);margin:4px 0 6px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:var(--muted);font-size:14px;max-width:66ch;margin:0}
+.datawarn{background:var(--warn-bg);color:var(--warn-fg);border-radius:3px;padding:8px 12px;font-size:12.5px;margin:0 0 16px}
+.datawarn b{font-weight:700}
+
+.strip{display:grid;grid-template-columns:minmax(220px,1.3fr) repeat(3,minmax(120px,1fr));gap:16px;align-items:end;
+  background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:16px}
+.strip .stat .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.strip .stat .v{font-family:var(--font-num);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.strip .stat .v.good{color:var(--good)} .strip .stat .v.bad{color:var(--bad)}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.tabs button{font-family:var(--font-ui);font-size:14.5px;font-weight:600;padding:10px 16px;border:none;background:none;
+  color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tabs button span{font-family:var(--font-num);font-size:11.5px;color:var(--muted);margin-left:6px;font-weight:500}
+.owner{font-size:12px;color:var(--muted);margin:-8px 0 14px}
+.owner b{color:var(--fg);font-weight:600}
+
+.controls{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,1.4fr) minmax(220px,1.4fr);
+  gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:18px}
+.ctl label,.ctl .lbl{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:7px}
+select,input[type=range]{width:100%;font-family:var(--font-ui)}
+select{padding:9px 10px;font-size:15px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--fg);font-weight:500}
+input[type=range]{accent-color:var(--accent);margin:6px 0 0;height:22px}
+.val{font-family:var(--font-num);font-size:20px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.hint{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ctl.wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--font-ui);font-size:13px;font-weight:500;padding:6px 12px;border-radius:3px;
+  border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.chip:disabled{cursor:not-allowed;color:var(--muted);border-style:dashed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{font-family:var(--font-ui);font-size:13.5px;font-weight:600;padding:8px 14px;border:none;background:var(--bg);color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.spof{margin-top:9px;font-size:12.5px;color:var(--muted)} .spof b{color:var(--fg)}
+select:focus-visible,input:focus-visible,button:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.metric{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;padding:12px 14px}
+.metric.good{border-left-color:var(--good)} .metric.bad{border-left-color:var(--bad)} .metric.plain{border-left-color:var(--grid)}
+.metric .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.metric .v{font-family:var(--font-num);font-size:27px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.metric .v small{font-size:15px;color:var(--muted)}
+.metric .n{font-size:11.5px;color:var(--muted)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;min-width:0}
+.stack{margin-top:18px}
+.panel h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:600}
+.panel .cap{font-size:12.5px;color:var(--muted);margin:0 0 12px;max-width:80ch}
+svg.map{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.legend i.dot{width:9px;height:9px;border-radius:50%}
+
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;padding:0 8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right}
+td.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+td.route{font-family:var(--font-num);font-size:11.5px;color:var(--muted);line-height:1.45}
+td.why{font-size:12.5px;color:var(--muted)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--sunken)}
+tr.focus td{background:var(--accent-soft)!important}
+tr.over td{color:var(--muted)}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:2px;white-space:nowrap}
+.pill.pass{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.pill.fail{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.pill.gone{background:var(--sunken);color:var(--muted)}
+.pill.keep{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.hubdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hub);margin-right:6px;vertical-align:middle}
+
+table.iter td,table.iter th{text-align:center;white-space:nowrap}
+table.iter td{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+table.iter td:first-child,table.iter th:first-child{text-align:left}
+table.iter td.past{color:var(--muted)}
+table.iter td.now{background:var(--accent-soft);color:var(--accent);font-weight:700}
+table.iter td.settledname{text-align:left;font-family:var(--font-ui);font-weight:600}
+table.hubs tr.cur td{font-weight:600}
+
+.note{background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:3px;padding:14px 16px;margin-top:18px}
+.note h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.note p{margin:0 0 8px;font-size:14px;max-width:76ch}
+.note p:last-child{margin-bottom:0}
+.note b{font-weight:600}
+.warn{background:color-mix(in srgb,var(--bad) 9%,transparent);border-left-color:var(--bad)}
+details{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+summary{padding:13px 16px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--accent);font-family:var(--font-num);font-weight:700}
+details[open] summary::before{content:"\2212 "}
+details .body{padding:0 16px 16px}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+@media(max-width:860px){.cols{grid-template-columns:1fr}.controls{grid-template-columns:1fr}.strip{grid-template-columns:1fr 1fr}.strip .ctl{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Sweetheart Kitchen &middot; DSA Final Project &middot; The Network Audit</div>
+  <h1>Which corridors to run, and who we can reach in time</h1>
+  <p class="sub">Seven cloud kitchens across Dubai and Sharjah. Tab 1 finds the cheapest set of corridors that still reaches every kitchen (Kruskal). Tab 2 finds the fastest route from the hub to each kitchen (Dijkstra). Every number is computed on this page from the 21 drive times.</p>
+</header>
+
+<p class="datawarn" id="datawarn"><b>Data status:</b> all 21 drive times are estimated range maximums, not yet verified on Google Maps. Replace them with real Google Maps times before submitting.</p>
+
+<div class="strip">
+  <div class="ctl">
+    <label for="thresh">Threshold X &middot; shared by both tabs</label>
+    <div class="val"><span id="threshVal">31</span> min</div>
+    <input type="range" id="thresh" min="16" max="62" step="1" value="31">
+    <div class="hint">A corridor exists only if the drive is under X. Data Lead: Mahi Chopra</div>
+  </div>
+  <div class="stat"><div class="k">Corridors</div><div class="v" id="sCorr">13 of 21</div></div>
+  <div class="stat"><div class="k">10&ndash;14 rule</div><div class="v" id="sRule">OK</div></div>
+  <div class="stat"><div class="k">Network</div><div class="v" id="sConn">connected</div></div>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Dashboard tabs">
+  <button role="tab" id="tab-network" aria-controls="panel-network" aria-selected="true">Tab 1 &middot; Network<span>Kruskal</span></button>
+  <button role="tab" id="tab-coverage" aria-controls="panel-coverage" aria-selected="false">Tab 2 &middot; Coverage<span>Dijkstra</span></button>
+</div>
+
+<!-- ============================ TAB 1 ============================ -->
+<section id="panel-network" role="tabpanel" aria-labelledby="tab-network">
+  <p class="owner">Network Analyst: <b>Shirley</b></p>
+  <div class="controls" style="grid-template-columns:1fr">
+    <div class="ctl">
+      <span class="lbl" id="segLbl">Show on the map</span>
+      <div class="seg" role="group" aria-labelledby="segLbl">
+        <button type="button" id="segMst" aria-pressed="true">Minimum network</button>
+        <button type="button" id="segAll" aria-pressed="false">All surviving routes</button>
+      </div>
+      <div class="hint" style="margin-top:6px">Switch between the corridors Kruskal keeps and every corridor that survives the threshold.</div>
+    </div>
+  </div>
+  <div class="metrics" id="t1metrics"></div>
+  <div class="cols">
+    <div class="panel">
+      <h2>The network</h2>
+      <p class="cap" id="t1cap"></p>
+      <svg class="map" id="map1" viewBox="0 0 560 560" role="img" aria-labelledby="map1t"><title id="map1t">Map of the seven kitchens and the corridors between them</title></svg>
+      <div class="legend" id="leg1"></div>
+    </div>
+    <div class="panel">
+      <h2>Kruskal, step by step</h2>
+      <p class="cap">Corridors taken shortest first; equal times keep their order in the data file. A corridor is kept if it joins two separate groups and rejected if its two kitchens are already joined. Click a row to see it on the map.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th class="num">#</th><th>Corridor</th><th class="num">Min</th><th>Decision</th><th class="num">Total</th></tr></thead>
+        <tbody id="krows"></tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="note" id="t1note"><h3>What this is telling you</h3><p id="t1noteBody"></p></div>
+  <div class="panel stack">
+    <h2>Why each rejected corridor would form a loop</h2>
+    <p class="cap">For every rejection, the path that already joined the two kitchens at that moment. This is the reasoning to write next to each rejection on the hand-trace.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Rejected corridor</th><th class="num">Min</th><th>Already joined by</th></tr></thead>
+      <tbody id="rejrows"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ============================ TAB 2 ============================ -->
+<section id="panel-coverage" role="tabpanel" aria-labelledby="tab-coverage" hidden>
+  <p class="owner">Routing Analyst: <b>Sanjay Seemakurti</b></p>
+  <div class="controls">
+    <div class="ctl">
+      <label for="hub">Hub branch</label>
+      <select id="hub"></select>
+      <div class="hint">Stock moves out from here</div>
+    </div>
+    <div class="ctl">
+      <label for="promise">Service promise</label>
+      <div class="val"><span id="promiseVal">20</span> min</div>
+      <input type="range" id="promise" min="5" max="60" step="1" value="20">
+      <div class="hint">Pass = the van arrives in this many minutes or fewer</div>
+    </div>
+    <div class="ctl">
+      <span class="lbl">Ties</span>
+      <div class="hint" style="font-size:12.5px">Equal tentative times are settled in alphabetical order, the same rule as the Data Lead's DFS. Final times do not depend on it.</div>
+    </div>
+    <div class="ctl wide">
+      <span class="lbl" id="closeLbl">Close a kitchen &mdash; what if it shut tomorrow?</span>
+      <div class="chips" id="chips" role="group" aria-labelledby="closeLbl"></div>
+      <div class="spof" id="spof"></div>
+    </div>
+  </div>
+  <div class="metrics" id="t2metrics"></div>
+  <div class="cols">
+    <div class="panel">
+      <h2>Fastest routes from the hub</h2>
+      <p class="cap" id="t2cap"></p>
+      <svg class="map" id="map2" viewBox="0 0 560 560" role="img" aria-labelledby="map2t"><title id="map2t">Map of the seven kitchens with the fastest route from the hub to each</title></svg>
+      <div class="legend">
+        <span><i style="background:var(--accent)"></i>Fastest route from hub</span>
+        <span><i style="background:var(--grid)"></i>Other corridor</span>
+        <span><i class="dot" style="background:var(--hub)"></i>Hub</span>
+        <span><i class="dot" style="background:var(--good)"></i>Pass</span>
+        <span><i class="dot" style="background:var(--bad)"></i>Fail</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Time and route to every branch</h2>
+      <p class="cap">Click a row to trace that route on the map. Click it again to clear.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Branch</th><th class="num">Min</th><th>Fastest route</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <h2 style="margin-top:18px">What each promise covers</h2>
+      <p class="cap">The smallest promise that reaches each number of kitchens from this hub.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Promise</th><th class="num">Kitchens covered</th><th>Newly covered</th></tr></thead>
+        <tbody id="covrows"></tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="note" id="telling"><h3>What this is telling you</h3><p id="tellingBody"></p></div>
+  <div class="panel stack">
+    <h2>Dijkstra, step by step</h2>
+    <p class="cap">One row per iteration, as on the hand-trace worksheet. Each row shows the tentative time to every kitchen at the start of that iteration; the highlighted cell is the kitchen settled next. &infin; means not yet reached.</p>
+    <div class="tablewrap"><table class="iter"><thead id="iterHead"></thead><tbody id="iterBody"></tbody></table></div>
+  </div>
+  <div class="panel stack">
+    <h2>Choosing the hub</h2>
+    <p class="cap">Every kitchen tried as the hub, at the current threshold and promise, using the corridors only. Click a row to make it the hub.</p>
+    <div class="tablewrap"><table class="hubs">
+      <thead><tr><th>Hub</th><th class="num">Average min</th><th class="num">Slowest</th><th class="num" id="hubPassHead">Pass</th><th class="num">Via another kitchen</th></tr></thead>
+      <tbody id="hubRows"></tbody>
+    </table></div>
+  </div>
+  <details>
+    <summary>Why the minimum network from Tab 1 is not a routing map</summary>
+    <div class="body">
+      <p style="font-size:14px;color:var(--muted);margin:0 0 12px;max-width:72ch">Kruskal keeps the cheapest set of corridors that reaches every kitchen. It minimises what you build, not how far anyone drives, so travelling on the minimum network alone is slower for these pairs.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Pair</th><th class="num">Direct</th><th class="num">Via min. network</th><th class="num">Extra</th><th>Forced path</th></tr></thead>
+        <tbody id="mstRows"></tbody>
+      </table></div>
+    </div>
+  </details>
+</section>
+
+<footer>Drive times from the Data Lead's file. Kruskal and Dijkstra are implemented in this page; move any control and every number is recomputed. Branch positions are projected from the group's coordinates and are not drawn on a basemap.</footer>
+</div>
+
+<script>
+// ---------- data: 21 pairs in the Data Lead file's row order (Kruskal keeps this order for ties) ----------
+const TIMES=[["Al Warqa","Al Barsha",35],["Al Warqa","Business Bay",25],["Al Warqa","Deira",25],["Al Warqa","Dubai Marina",40],
+["Al Warqa","DSO",20],["Al Warqa","Sharjah",30],["Al Barsha","Business Bay",20],["Al Barsha","Deira",30],["Al Barsha","Dubai Marina",20],
+["Al Barsha","DSO",30],["Al Barsha","Sharjah",50],["Business Bay","Deira",20],["Business Bay","Dubai Marina",25],["Business Bay","DSO",25],
+["Business Bay","Sharjah",35],["Deira","Dubai Marina",35],["Deira","DSO",30],["Deira","Sharjah",25],["Dubai Marina","DSO",40],
+["Dubai Marina","Sharjah",60],["DSO","Sharjah",35]];
+const COORDS={"Al Warqa":[25.19,55.41],"Al Barsha":[25.08,55.21],"Business Bay":[25.19,55.27],"Deira":[25.28,55.33],
+  "Dubai Marina":[25.08,55.14],"DSO":[25.12,55.40],"Sharjah":[25.35,55.41]};
+const ALPHA=Object.keys(COORDS).sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+const LAB={"Sharjah":[0,-20,"middle"],"Deira":[-15,4,"end"],"Business Bay":[-16,-10,"end"],"Al Warqa":[15,5,"start"],
+  "DSO":[0,26,"middle"],"Al Barsha":[0,26,"middle"],"Dubai Marina":[0,26,"middle"]};
+const INF=Infinity;
+const S={tab:"network",x:31,mstOnly:true,kfocus:null,hub:"Business Bay",promise:20,closed:new Set(),focus:null};
+
+// ---------- graph helpers ----------
+function corridors(x,closed){return TIMES.map((t,i)=>({u:t[0],v:t[1],m:t[2],row:i}))
+  .filter(e=>e.m<x&&!closed.has(e.u)&&!closed.has(e.v))}
+function adjOf(list,closed){const a={};ALPHA.forEach(b=>{if(!closed.has(b))a[b]={}});list.forEach(e=>{a[e.u][e.v]=e.m;a[e.v][e.u]=e.m});return a}
+function components(adj){const seen=new Set(),out=[];
+  for(const s in adj){if(seen.has(s))continue;const c=[],st=[s];seen.add(s);
+    while(st.length){const n=st.pop();c.push(n);for(const m in adj[n])if(!seen.has(m)){seen.add(m);st.push(m)}}out.push(c)}
+  return out}
+function bfsPath(adj,s,t){const prev={[s]:null},q=[s];
+  while(q.length){const n=q.shift();if(n===t)break;for(const m in adj[n])if(!(m in prev)){prev[m]=n;q.push(m)}}
+  if(!(t in prev))return[];const p=[];let n=t;while(n!==null){p.push(n);n=prev[n]}return p.reverse()}
+
+// Kruskal: stable sort by minutes, so equal times keep data-file order
+function kruskal(list){
+  const order=[...list].sort((a,b)=>a.m-b.m);
+  const par={};ALPHA.forEach(b=>par[b]=b);
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  const forest={};ALPHA.forEach(b=>forest[b]={});
+  const steps=[];let total=0;const tree=[];
+  for(const e of order){
+    const a=find(e.u),b=find(e.v);
+    if(a!==b){par[a]=b;forest[e.u][e.v]=e.m;forest[e.v][e.u]=e.m;total+=e.m;tree.push(e);steps.push({...e,keep:true,total})}
+    else steps.push({...e,keep:false,total,loop:bfsPath(forest,e.u,e.v)})
+  }
+  return{steps,tree,total}
+}
+// how many different minimum networks have the same total (brute force over the corridors)
+function countMinTrees(list,total,n){
+  const k=n-1;if(list.length<k)return 0;let count=0;const idx=[];
+  function rec(start,sum){
+    if(sum>total)return;
+    if(idx.length===k){if(sum!==total)return;
+      const par={};ALPHA.forEach(b=>par[b]=b);const f=x=>{while(par[x]!==x)x=par[x];return x};
+      for(const i of idx){const a=f(list[i].u),b=f(list[i].v);if(a===b)return;par[a]=b}count++;return}
+    for(let i=start;i<list.length;i++){idx.push(i);rec(i+1,sum+list[i].m);idx.pop()}}
+  rec(0,0);return count}
+
+// Dijkstra written out; ties settle alphabetically; the log records the table at the start of each iteration
+function dijkstra(adj,src){
+  const N=ALPHA.filter(b=>b in adj),dist={},prev={},done=new Set(),log=[];
+  N.forEach(b=>{dist[b]=INF;prev[b]=null});dist[src]=0;
+  while(done.size<N.length){
+    let cur=null,best=INF;
+    for(const b of N)if(!done.has(b)&&dist[b]<best){best=dist[b];cur=b}
+    if(cur===null)break;
+    log.push({settled:cur,table:{...dist},done:new Set(done)});
+    done.add(cur);
+    for(const nb in adj[cur]){const alt=dist[cur]+adj[cur][nb];if(!done.has(nb)&&alt<dist[nb]){dist[nb]=alt;prev[nb]=cur}}
+  }
+  return{dist,prev,log}
+}
+function pathTo(prev,src,t){if(!(t in prev))return[];const p=[];let n=t;while(n!==null){p.push(n);n=prev[n]}p.reverse();return(p.length&&p[0]===src)?p:[]}
+const key=(a,b)=>[a,b].sort().join("|");
+
+// ---------- map ----------
+const K=Math.cos(25.2*Math.PI/180);
+const LAs=Object.values(COORDS).map(c=>c[0]),LOs=Object.values(COORDS).map(c=>c[1]*K);
+const la0=Math.min(...LAs),la1=Math.max(...LAs),lo0=Math.min(...LOs),lo1=Math.max(...LOs);
+const W=560,H=560,PL=78,PR=96,PT=60,PB=70;
+function proj(b){const[la,lo]=COORDS[b];
+  return[PL+((lo*K-lo0)/(lo1-lo0))*(W-PL-PR), PT+((la1-la)/(la1-la0))*(H-PT-PB)]}
+const NS="http://www.w3.org/2000/svg";
+function el(n,at){const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);return e}
+const halo={"paint-order":"stroke",stroke:"var(--surface)","stroke-width":4,"stroke-linejoin":"round"};
+function geom(u,v){
+  const[x1,y1]=proj(u),[x2,y2]=proj(v);
+  let bend=false;
+  for(const b in COORDS){if(b===u||b===v)continue;const[px,py]=proj(b);
+    const t=Math.max(0,Math.min(1,((px-x1)*(x2-x1)+(py-y1)*(y2-y1))/((x2-x1)**2+(y2-y1)**2)));
+    if(Math.hypot(x1+t*(x2-x1)-px,y1+t*(y2-y1)-py)<20)bend=true}
+  if(!bend)return{d:`M${x1} ${y1}L${x2} ${y2}`,at:t=>[x1+(x2-x1)*t,y1+(y2-y1)*t]};
+  const mx=(x1+x2)/2,my=(y1+y2)/2,L=Math.hypot(x2-x1,y2-y1),cx=mx-(y2-y1)/L*46,cy=my+(x2-x1)/L*46;
+  return{d:`M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}`,at:t=>[(1-t)**2*x1+2*(1-t)*t*cx+t*t*x2,(1-t)**2*y1+2*(1-t)*t*cy+t*t*y2]}}
+// edges: {u,v,m,kind:'strong'|'mid'|'faint'|'hot'|'loop', dim}
+function drawMap(id,edges,nodeFn){
+  const svg=document.getElementById(id);while(svg.childNodes.length>1)svg.removeChild(svg.lastChild);
+  const style={strong:["var(--accent)",4.5,""],mid:["var(--accent)",2.4,""],faint:["var(--grid)",1.5,"5 5"],
+    hot:["var(--bad)",4,"7 5"],loop:["var(--hub)",6,""]};
+  const order={faint:0,mid:1,strong:2,loop:3,hot:4};
+  const sorted=[...edges].sort((a,b)=>order[a.kind]-order[b.kind]);
+  const badges=[];
+  for(const e of sorted){const g=geom(e.u,e.v),[c,w,da]=style[e.kind];
+    svg.appendChild(el("path",{d:g.d,fill:"none",stroke:c,"stroke-width":w,"stroke-linecap":"round","stroke-dasharray":da,"stroke-opacity":e.dim?0.25:1}));
+    badges.push({g,e})}
+  const placed=[];
+  for(const{g,e}of badges.sort((a,b)=>order[b.e.kind]-order[a.e.kind])){
+    let p=g.at(.5);
+    for(const t of[.5,.37,.63,.27,.73]){const q=g.at(t);
+      if(Object.keys(COORDS).every(b=>{const[px,py]=proj(b);return Math.hypot(px-q[0],py-q[1])>26})&&placed.every(r=>Math.hypot(r[0]-q[0],r[1]-q[1])>28)){p=q;break}}
+    placed.push(p);
+    const strong=e.kind!=="faint",col=e.kind==="hot"?"var(--bad)":e.kind==="loop"?"var(--hub)":strong?"var(--accent)":"var(--muted)";
+    const gg=el("g",{opacity:e.dim?0.35:1});
+    if(strong)gg.appendChild(el("rect",{x:p[0]-13,y:p[1]-9,width:26,height:17,rx:3,fill:"var(--surface)",stroke:col,"stroke-width":1}));
+    const t=el("text",{x:p[0],y:p[1]+4,"text-anchor":"middle","font-size":strong?11:10.5,"font-weight":strong?700:500,fill:col,"font-family":"var(--font-num)",...(strong?{}:halo)});
+    t.textContent=e.m;gg.appendChild(t);svg.appendChild(gg)}
+  for(const b of Object.keys(COORDS)){
+    const[x,y]=proj(b),n=nodeFn(b);
+    svg.appendChild(el("circle",{cx:x,cy:y,r:n.r,fill:n.fill,stroke:n.stroke||"var(--surface)","stroke-width":n.sw||2.5,"stroke-dasharray":n.dash||""}));
+    if(n.cross)svg.appendChild(el("path",{d:`M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}`,stroke:"var(--muted)","stroke-width":1.6}));
+    if(n.ring)svg.appendChild(el("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"var(--accent)","stroke-width":2}));
+    const[dx,dy,anc]=LAB[b];
+    const t=el("text",{x:x+dx,y:y+dy,"text-anchor":anc,"font-size":12.5,"font-weight":600,fill:n.muted?"var(--muted)":"var(--fg)",...halo});
+    t.textContent=b;svg.appendChild(t);
+    if(n.sub){const s=el("text",{x:x+dx,y:y+dy+14,"text-anchor":anc,"font-size":11,fill:n.subColor||"var(--muted)","font-family":"var(--font-num)","font-weight":600,...halo});
+      s.textContent=n.sub;svg.appendChild(s)}
+  }
+}
+
+// ---------- shared strip ----------
+function renderStrip(){
+  const list=corridors(S.x,new Set()),adj=adjOf(list,new Set()),comps=components(adj);
+  document.getElementById("threshVal").textContent=S.x;
+  document.getElementById("sCorr").textContent=`${list.length} of 21`;
+  const ok=list.length>=10&&list.length<=14,r=document.getElementById("sRule");
+  r.textContent=ok?"OK":(list.length<10?"too few":"too many");r.className="v "+(ok?"good":"bad");
+  const c=document.getElementById("sConn");c.textContent=comps.length===1?"connected":`split in ${comps.length}`;c.className="v "+(comps.length===1?"good":"bad");
+}
+
+// ---------- tab 1 ----------
+function renderT1(){
+  const list=corridors(S.x,new Set()),adj=adjOf(list,new Set()),comps=components(adj);
+  const kr=kruskal(list),all=list.reduce((s,e)=>s+e.m,0),save=all?(all-kr.total)/all*100:0;
+  const nTies=comps.length===1?countMinTrees(list,kr.total,ALPHA.length):0;
+  const rej=kr.steps.filter(s=>!s.keep);
+  document.getElementById("segMst").setAttribute("aria-pressed",S.mstOnly);
+  document.getElementById("segAll").setAttribute("aria-pressed",!S.mstOnly);
+  document.getElementById("t1metrics").innerHTML=`
+    <div class="metric plain"><div class="k">All surviving routes</div><div class="v">${all} <small>min</small></div><div class="n">${list.length} corridors</div></div>
+    <div class="metric"><div class="k">Minimum network</div><div class="v">${kr.total} <small>min</small></div><div class="n">${kr.tree.length} corridors</div></div>
+    <div class="metric good"><div class="k">Drive time saved</div><div class="v">${save.toFixed(1)}<small>%</small></div><div class="n">${all-kr.total} min fewer</div></div>
+    <div class="metric bad"><div class="k">Rejected by Kruskal</div><div class="v">${rej.length}</div><div class="n">each would form a loop</div></div>`;
+
+  const treeK=new Set(kr.tree.map(e=>key(e.u,e.v)));
+  const f=S.kfocus!=null?kr.steps[S.kfocus]:null;
+  const loopK=new Set();if(f&&!f.keep)for(let i=0;i<f.loop.length-1;i++)loopK.add(key(f.loop[i],f.loop[i+1]));
+  const edges=list.map(e=>{const k=key(e.u,e.v);
+    if(f&&k===key(f.u,f.v))return{...e,kind:f.keep?"strong":"hot"};
+    if(loopK.has(k))return{...e,kind:"loop"};
+    if(!S.mstOnly)return{...e,kind:"mid",dim:!!f};
+    return{...e,kind:treeK.has(k)?"strong":"faint",dim:!!f&&treeK.has(k)}});
+  drawMap("map1",edges,b=>({r:8,fill:"var(--fg)"}));
+  document.getElementById("leg1").innerHTML=(S.mstOnly
+    ?`<span><i style="background:var(--accent)"></i>Kept by Kruskal</span><span><i style="background:var(--grid)"></i>Rejected (would form a loop)</span>`
+    :`<span><i style="background:var(--accent)"></i>Every corridor under X</span>`)
+    +(f&&!f.keep?`<span><i style="background:var(--bad)"></i>Selected rejection</span><span><i style="background:var(--hub)"></i>Path that already joined them</span>`:"");
+  document.getElementById("t1cap").textContent=f
+    ?(f.keep?`Step ${S.kfocus+1}: ${f.u} – ${f.v} (${f.m} min) is kept, because it joins two groups that were not yet connected.`
+            :`Step ${S.kfocus+1}: ${f.u} – ${f.v} (${f.m} min) is rejected. ${f.u} and ${f.v} were already joined by ${f.loop.join(" → ")}, so it would close a loop.`)
+    :(S.mstOnly?`The ${kr.tree.length} corridors Kruskal keeps, ${kr.total} minutes in total. Dashed lines are the ${rej.length} it rejects.`
+               :`All ${list.length} corridors that survive X = ${S.x}, ${all} minutes in total.`);
+
+  document.getElementById("krows").innerHTML=kr.steps.map((s,i)=>
+    `<tr class="click${S.kfocus===i?" focus":""}" data-k="${i}" tabindex="0"><td class="num">${i+1}</td><td>${s.u} – ${s.v}</td><td class="num">${s.m}</td>
+     <td>${s.keep?'<span class="pill keep">KEEP</span>':'<span class="pill fail">REJECT</span>'}</td><td class="num">${s.total}</td></tr>`).join("")+
+    TIMES.filter(t=>t[2]>=S.x).sort((a,b)=>a[2]-b[2]).map(t=>`<tr class="over"><td class="num">–</td><td>${t[0]} – ${t[1]}</td><td class="num">${t[2]}</td><td colspan="2" class="why">not a corridor (${t[2]} ≥ X)</td></tr>`).join("");
+  document.getElementById("rejrows").innerHTML=rej.length?rej.map(s=>
+    `<tr><td>${s.u} – ${s.v}</td><td class="num">${s.m}</td><td class="route">${s.loop.join(" → ")}</td></tr>`).join("")
+    :`<tr><td colspan="3" class="why">No corridor is rejected at this threshold: every one is needed to connect the network.</td></tr>`;
+
+  const n=document.getElementById("t1note"),nb=document.getElementById("t1noteBody");
+  if(comps.length>1){n.className="note warn";
+    nb.innerHTML=`At X = ${S.x} the corridors split the kitchens into <b>${comps.length} separate groups</b> (${comps.map(c=>c.join(", ")).join(" | ")}). No set of corridors can reach every kitchen, so Kruskal returns ${comps.length} separate trees. Raise the threshold until the network holds together, and report that finding.`}
+  else{n.className="note";
+    nb.innerHTML=`To keep all ${ALPHA.length} kitchens connected you need only <b>${kr.tree.length} of the ${list.length} corridors</b>: ${kr.total} minutes of driving instead of ${all}, a <b>${save.toFixed(1)}% saving</b>. Any network that reaches ${ALPHA.length} kitchens needs at least ${ALPHA.length} − 1 = ${ALPHA.length-1} corridors; fewer would cut a kitchen off, and more would contain a loop that adds cost without reaching anyone new. `+
+    (nTies>1?`Because several corridors share the same drive time, <b>${nTies} different minimum networks</b> all cost ${kr.total} minutes. Prim's algorithm always reaches the same total, but with ties it can pick a different set.`
+            :`This minimum network is the only one with a total of ${kr.total} minutes, so Prim's algorithm would pick exactly the same corridors.`)}
+}
+
+// ---------- tab 2 ----------
+function renderT2(){
+  const hub=S.hub;S.closed.delete(hub);
+  if(S.focus&&(S.focus===hub||S.closed.has(S.focus)))S.focus=null;
+  document.getElementById("promiseVal").textContent=S.promise;
+  document.getElementById("chips").innerHTML=ALPHA.map(b=>
+    `<button type="button" class="chip" data-b="${b}" aria-pressed="${S.closed.has(b)}"${b===hub?' disabled title="The hub cannot be closed"':""}>${b}</button>`).join("");
+  const full=adjOf(corridors(S.x,new Set()),new Set());
+  const list=corridors(S.x,S.closed),adj=adjOf(list,S.closed);
+  const{dist,prev,log}=dijkstra(adj,hub);
+
+  const spof=document.getElementById("spof");
+  if(components(full).length>1)spof.innerHTML="At this threshold the network is already split, so there is no single point of failure to test.";
+  else{const found=[];
+    for(const v of ALPHA){const c=components(adjOf(corridors(S.x,new Set([v])),new Set([v])));
+      if(c.length>1){c.sort((a,b)=>b.length-a.length);found.push({v,cut:c.slice(1).flat()})}}
+    spof.innerHTML=found.length?"Single point of failure at X = "+S.x+": "+found.map(f=>`<b>${f.v}</b> (closing it cuts off ${f.cut.join(", ")})`).join("; ")+". Try closing it."
+      :`At X = ${S.x} no single kitchen can cut the network in two, so closing any one kitchen leaves the rest reachable.`}
+
+  const open=ALPHA.filter(b=>b!==hub&&!S.closed.has(b));
+  const reach=open.filter(b=>dist[b]<INF),pass=reach.filter(b=>dist[b]<=S.promise),fail=reach.filter(b=>dist[b]>S.promise),gone=open.filter(b=>dist[b]===INF);
+  const mean=reach.length?reach.reduce((s,b)=>s+dist[b],0)/reach.length:0,N=open.length;
+  document.getElementById("t2metrics").innerHTML=`
+    <div class="metric good"><div class="k">Within ${S.promise} min</div><div class="v">${pass.length} <small>of ${N}</small></div><div class="n">meet the promise</div></div>
+    <div class="metric bad"><div class="k">Miss the promise</div><div class="v">${fail.length+gone.length} <small>of ${N}</small></div><div class="n">${gone.length?gone.length+" cannot be reached":"Tab 3 can fund these"}</div></div>
+    <div class="metric"><div class="k">Average from hub</div><div class="v">${reach.length?mean.toFixed(1):"—"}</div><div class="n">minutes, over corridors</div></div>
+    <div class="metric plain"><div class="k">Slowest</div><div class="v">${reach.length?Math.max(...reach.map(b=>dist[b])):"—"}</div><div class="n">${reach.length?reach.reduce((a,b)=>dist[b]>dist[a]?b:a):""}</div></div>`;
+
+  const order=[...open].sort((a,b)=>(dist[a]===INF?1e9:dist[a])-(dist[b]===INF?1e9:dist[b]));
+  document.getElementById("rows").innerHTML=
+    `<tr><td style="color:var(--muted)"><span class="hubdot"></span>${hub}</td><td class="num">0</td><td class="route">hub</td><td><span class="pill gone">HUB</span></td></tr>`+
+    order.map(b=>{const r=pathTo(prev,hub,b),un=dist[b]===INF,f=S.focus===b;
+      const st=un?'<span class="pill gone">UNREACHABLE</span>':(dist[b]<=S.promise?'<span class="pill pass">PASS</span>':'<span class="pill fail">FAIL</span>');
+      return `<tr class="click${f?" focus":""}" data-b="${b}" tabindex="0"><td>${b}</td><td class="num">${un?"—":dist[b]}</td>
+        <td class="route">${un?"no route at this threshold":r.join(" → ")+(r.length>2?` <b style="color:var(--fg)">(${r.length-1} legs)</b>`:"")}</td><td>${st}</td></tr>`}).join("")+
+    ALPHA.filter(b=>S.closed.has(b)).map(b=>`<tr><td style="color:var(--muted)">${b}</td><td class="num" style="color:var(--muted)">—</td><td class="route">closed in this scenario</td><td><span class="pill gone">CLOSED</span></td></tr>`).join("");
+
+  // coverage breakpoints
+  const ds=[...new Set(reach.map(b=>dist[b]))].sort((a,b)=>a-b);
+  document.getElementById("covrows").innerHTML=ds.map(d=>{const c=reach.filter(b=>dist[b]<=d).length,nw=reach.filter(b=>dist[b]===d);
+    return `<tr${d===S.promise?' class="focus"':""}><td class="num" style="text-align:left">${d} min</td><td class="num">${c} of ${N}</td><td class="why">${nw.join(", ")}</td></tr>`}).join("")+
+    (gone.length?`<tr><td class="why" colspan="3">${gone.join(", ")}: no promise reaches ${gone.length>1?"them":"it"}.</td></tr>`:"");
+
+  // plain-language reading
+  const fullRes=dijkstra(full,hub),cut=gone.filter(b=>fullRes.dist[b]<INF),parts=[];
+  if(S.closed.size)parts.push(cut.length?`<b>Closing ${[...S.closed].join(" and ")} cuts off ${cut.join(", ")}</b>: no corridor under ${S.x} minutes reaches ${cut.length>1?"them":"it"} any more. That is a single point of failure worth reporting.`
+      :`With ${[...S.closed].join(" and ")} closed, every remaining kitchen can still be reached.`);
+  if(gone.length&&!cut.length)parts.push(`At X = ${S.x} the network is <b>split</b>: ${gone.join(", ")} cannot be reached from ${hub}.`);
+  if(reach.length){
+    if(!fail.length)parts.push(`Every reachable kitchen is within ${S.promise} minutes of ${hub}, so nothing fails and Tab 3 has nothing to fund. Tighten the promise.`);
+    else{const worst=order.filter(b=>dist[b]<INF).slice(-1)[0],multi=reach.filter(b=>pathTo(prev,hub,b).length>2);
+      let m=`From <b>${hub}</b>, ${pass.length} of ${N} kitchens are reached inside ${S.promise} minutes and ${fail.length} are not: <b>${fail.join(", ")}</b>. These are the branches Tab 3 can spend the budget on. The slowest is <b>${worst}</b> at ${dist[worst]} minutes`;
+      m+=multi.length?`, reached via ${multi.map(b=>pathTo(prev,hub,b).join(" → ")).join("; ")}.`:`, and every kitchen is reached directly.`;
+      const direct=TIMES.find(t=>(t[0]===hub&&t[1]===worst)||(t[1]===hub&&t[0]===worst));
+      if(direct&&direct[2]>=S.x&&direct[2]<dist[worst])m+=` The direct road is only ${direct[2]} minutes, but it is over the ${S.x}-minute threshold, so it is not a corridor.`;
+      if(ds.length>1){const last=ds[ds.length-1],prevd=ds[ds.length-2];if(last-prevd>=8)m+=` Every other kitchen fits a ${prevd}-minute promise; covering ${worst} as well needs ${last}.`}
+      parts.push(m)}}
+  const t=document.getElementById("telling");t.className="note"+((gone.length||!fail.length)?" warn":"");
+  document.getElementById("tellingBody").innerHTML=parts.join(" ");
+
+  // iteration table
+  const cols=ALPHA.filter(b=>b in adj);
+  document.getElementById("iterHead").innerHTML=`<tr><th>Iter</th>${cols.map(b=>`<th>${b}</th>`).join("")}<th style="text-align:left">Settled</th></tr>`;
+  document.getElementById("iterBody").innerHTML=log.map((e,i)=>`<tr><td>${i+1}</td>${cols.map(b=>{const v=e.table[b],c=b===e.settled?"now":(e.done.has(b)?"past":"");
+    return `<td class="${c}">${v===INF?"∞":v}</td>`}).join("")}<td class="settledname">${e.settled}</td></tr>`).join("")+
+    (gone.length?`<tr><td colspan="${cols.length+2}" style="text-align:left;color:var(--muted);font-family:var(--font-ui)">Stops here: ${gone.join(", ")} still at ∞.</td></tr>`:"");
+
+  // hub comparison
+  document.getElementById("hubPassHead").textContent=`Pass at ${S.promise} min`;
+  const hr=Object.keys(adj).map(h=>{const r=dijkstra(adj,h),os=Object.keys(adj).filter(b=>b!==h),re=os.filter(b=>r.dist[b]<INF);
+    return{h,avg:re.length?re.reduce((s,b)=>s+r.dist[b],0)/re.length:INF,slow:re.length?Math.max(...re.map(b=>r.dist[b])):INF,
+      pass:re.filter(b=>r.dist[b]<=S.promise).length,n:os.length,split:re.length<os.length,via:re.filter(b=>pathTo(r.prev,h,b).length>2).length}});
+  hr.sort((a,b)=>(a.split-b.split)||(a.avg-b.avg));
+  document.getElementById("hubRows").innerHTML=hr.map((r,i)=>`<tr class="click${r.h===hub?" cur focus":""}" data-hub="${r.h}" tabindex="0">
+    <td>${r.h===hub?'<span class="hubdot"></span>':""}${r.h}${i===0&&!r.split?' <span class="pill pass">BEST</span>':""}</td>
+    <td class="num">${r.avg===INF?"—":r.avg.toFixed(1)}${r.split?' <span class="pill gone">SPLIT</span>':""}</td>
+    <td class="num">${r.slow===INF?"—":r.slow}</td><td class="num">${r.pass} of ${r.n}</td><td class="num">${r.via}</td></tr>`).join("");
+
+  // minimum network vs fastest route (Tab 1's tree, full network)
+  const kr=kruskal(corridors(S.x,new Set())),madj={};ALPHA.forEach(b=>madj[b]={});kr.tree.forEach(e=>{madj[e.u][e.v]=e.m;madj[e.v][e.u]=e.m});
+  const mr=[];corridors(S.x,new Set()).forEach(e=>{const d2=dijkstra(madj,e.u);
+    if(d2.dist[e.v]<INF&&d2.dist[e.v]>e.m)mr.push({p:`${e.u} – ${e.v}`,d:e.m,m:d2.dist[e.v],x:d2.dist[e.v]-e.m,path:pathTo(d2.prev,e.u,e.v).join(" → ")})});
+  mr.sort((a,b)=>b.x-a.x);
+  document.getElementById("mstRows").innerHTML=mr.length?mr.map(r=>`<tr><td>${r.p}</td><td class="num">${r.d}</td><td class="num">${r.m}</td><td class="num" style="color:var(--bad)">+${r.x}</td><td class="route">${r.path}</td></tr>`).join("")
+    :`<tr><td colspan="5" class="why">At this threshold the minimum network matches the direct route everywhere.</td></tr>`;
+
+  // map
+  const tree=new Set(),fset=new Set();
+  for(const b in adj){const p=pathTo(prev,hub,b);for(let i=0;i<p.length-1;i++)tree.add(key(p[i],p[i+1]))}
+  if(S.focus){const p=pathTo(prev,hub,S.focus);for(let i=0;i<p.length-1;i++)fset.add(key(p[i],p[i+1]))}
+  drawMap("map2",list.map(e=>{const k=key(e.u,e.v);return{...e,kind:tree.has(k)?"strong":"faint",dim:!!S.focus&&tree.has(k)&&!fset.has(k)}}),b=>{
+    const closed=S.closed.has(b),isHub=b===hub,re=!closed&&dist[b]<INF,ok=re&&dist[b]<=S.promise;
+    return{r:isHub?11:7.5,fill:closed?"var(--sunken)":isHub?"var(--hub)":(re?(ok?"var(--good)":"var(--bad)"):"var(--grid)"),
+      stroke:closed?"var(--muted)":"var(--surface)",sw:closed?1.5:2.5,dash:closed?"2 2":"",cross:closed,ring:S.focus===b,muted:closed,
+      sub:closed?"closed":isHub?"hub":(re?dist[b]+" min":"unreachable"),subColor:isHub?"var(--hub)":"var(--muted)"}});
+  document.getElementById("t2cap").textContent=S.focus?`Tracing the route to ${S.focus}: ${pathTo(prev,hub,S.focus).join(" → ")}, ${dist[S.focus]} minutes.`
+    :"Blue lines are the fastest route from the hub to each kitchen. Dashed lines are corridors no fastest route uses.";
+}
+
+// ---------- tabs, events ----------
+function showTab(t){S.tab=t;
+  for(const n of["network","coverage"]){const on=n===t;
+    document.getElementById("tab-"+n).setAttribute("aria-selected",on);document.getElementById("panel-"+n).hidden=!on}}
+function render(){renderStrip();renderT1();renderT2()}
+const sel=document.getElementById("hub");
+ALPHA.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;if(b===S.hub)o.selected=true;sel.appendChild(o)});
+document.getElementById("thresh").addEventListener("input",e=>{S.x=+e.target.value;S.kfocus=null;render()});
+sel.addEventListener("input",e=>{S.hub=e.target.value;render()});
+document.getElementById("promise").addEventListener("input",e=>{S.promise=+e.target.value;render()});
+document.getElementById("segMst").addEventListener("click",()=>{S.mstOnly=true;render()});
+document.getElementById("segAll").addEventListener("click",()=>{S.mstOnly=false;render()});
+document.getElementById("chips").addEventListener("click",e=>{const b=e.target.closest("button[data-b]");if(!b||b.disabled)return;
+  const n=b.dataset.b;S.closed.has(n)?S.closed.delete(n):S.closed.add(n);render()});
+function act(e){const r=e.target.closest("tr[data-k],tr[data-b],tr[data-hub]");if(!r)return;
+  if(r.dataset.k!==undefined){const k=+r.dataset.k;S.kfocus=S.kfocus===k?null:k}
+  else if(r.dataset.hub){S.hub=r.dataset.hub;sel.value=S.hub;S.focus=null}
+  else S.focus=S.focus===r.dataset.b?null:r.dataset.b;
+  render()}
+for(const id of["krows","rows","hubRows"]){const tb=document.getElementById(id);tb.addEventListener("click",act);
+  tb.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act(e)}})}
+const tabsEl=document.querySelector(".tabs");
+tabsEl.addEventListener("click",e=>{const b=e.target.closest("button[role=tab]");if(!b)return;const t=b.id.slice(4);
+  try{history.replaceState(null,"","#"+t)}catch(_){location.hash=t}showTab(t)});
+tabsEl.addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;const t=S.tab==="network"?"coverage":"network";
+  showTab(t);document.getElementById("tab-"+t).focus()});
+function fromHash(){const h=location.hash.slice(1);showTab(h==="coverage"?"coverage":"network")}
+window.addEventListener("hashchange",fromHash);
+render();fromHash();
+</script>
+</body></html>

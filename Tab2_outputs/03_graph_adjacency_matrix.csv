@@ -1,0 +1,8 @@
+From / To,Al Barsha,Al Warqa,Business Bay,Deira,DSO,Dubai Marina,Sharjah
+Al Barsha,0,,20,30,30,20,
+Al Warqa,,0,25,25,20,,30
+Business Bay,20,25,0,20,25,25,
+Deira,30,25,20,0,30,,25
+DSO,30,20,25,30,0,,
+Dubai Marina,20,,25,,,0,
+Sharjah,,30,,25,,,0

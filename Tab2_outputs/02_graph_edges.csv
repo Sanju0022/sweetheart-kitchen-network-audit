@@ -1,0 +1,22 @@
+From,To,Minutes,Under X = 31?,Corridor exists?,On fastest-route tree from hub?,Data status
+Al Barsha,Business Bay,20,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Al Barsha,Dubai Marina,20,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Al Warqa,DSO,20,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Business Bay,Deira,20,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Al Warqa,Business Bay,25,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Al Warqa,Deira,25,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Business Bay,DSO,25,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Business Bay,Dubai Marina,25,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Deira,Sharjah,25,yes,yes,yes,Estimated range maximum - NOT Google Maps verified
+Al Barsha,Deira,30,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Al Barsha,DSO,30,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Al Warqa,Sharjah,30,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Deira,DSO,30,yes,yes,no,Estimated range maximum - NOT Google Maps verified
+Al Warqa,Al Barsha,35,no,no,no,Estimated range maximum - NOT Google Maps verified
+Business Bay,Sharjah,35,no,no,no,Estimated range maximum - NOT Google Maps verified
+Deira,Dubai Marina,35,no,no,no,Estimated range maximum - NOT Google Maps verified
+DSO,Sharjah,35,no,no,no,Estimated range maximum - NOT Google Maps verified
+Al Warqa,Dubai Marina,40,no,no,no,Estimated range maximum - NOT Google Maps verified
+Dubai Marina,DSO,40,no,no,no,Estimated range maximum - NOT Google Maps verified
+Al Barsha,Sharjah,50,no,no,no,Estimated range maximum - NOT Google Maps verified
+Dubai Marina,Sharjah,60,no,no,no,Estimated range maximum - NOT Google Maps verified

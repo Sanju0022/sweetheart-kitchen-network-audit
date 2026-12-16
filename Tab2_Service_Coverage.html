@@ -1,0 +1,500 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Service Coverage</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: dispatch board - control bar, metric strip, map beside route table, then the working. */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --sunken:#e8ecf0;
+  --fg:#16202b; --muted:#5d6b7a; --line:#d2dae2;
+  --accent:#0b5fa5; --accent-soft:#dceaf7;
+  --hub:#c25e00; --good:#1d7a4c; --bad:#b3341f;
+  --grid:#c9d3dc;
+  --font-ui:'Archivo','Helvetica Neue',Arial,sans-serif;
+  --font-num:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161d; --surface:#18212b; --sunken:#121a22;
+  --fg:#e6edf3; --muted:#93a3b3; --line:#2a3744;
+  --accent:#58a6e8; --accent-soft:#17304a;
+  --hub:#e8954a; --good:#4cc38a; --bad:#f07a62;
+  --grid:#2f3e4d; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#10161d; --surface:#18212b; --sunken:#121a22;
+  --fg:#e6edf3; --muted:#93a3b3; --line:#2a3744;
+  --accent:#58a6e8; --accent-soft:#17304a;
+  --hub:#e8954a; --good:#4cc38a; --bad:#f07a62;
+  --grid:#2f3e4d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-ui);margin:0;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:28px 48px}
+header{border-bottom:2px solid var(--fg);padding-bottom:14px;margin-bottom:22px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:clamp(24px,4vw,34px);margin:4px 0 6px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:var(--muted);font-size:14px;max-width:62ch;margin:0}
+.byline{margin-top:10px;font-size:12px;color:var(--muted)}
+.byline b{color:var(--fg);font-weight:600}
+
+.controls{display:grid;grid-template-columns:minmax(190px,1fr) minmax(220px,1.4fr) minmax(220px,1.4fr);
+  gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;margin-bottom:18px}
+.ctl label,.ctl .lbl{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:7px}
+select,input[type=range]{width:100%;font-family:var(--font-ui)}
+select{padding:9px 10px;font-size:15px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--fg);font-weight:500}
+input[type=range]{accent-color:var(--accent);margin:6px 0 0;height:22px}
+.ctl .val{font-family:var(--font-num);font-size:20px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.ctl .hint{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ctl.wide{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-family:var(--font-ui);font-size:13px;font-weight:500;padding:6px 12px;border-radius:3px;
+  border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.chip:disabled{cursor:not-allowed;color:var(--muted);border-style:dashed}
+.spof{margin-top:9px;font-size:12.5px;color:var(--muted)}
+.spof b{color:var(--fg)}
+select:focus-visible,input:focus-visible,button:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.metric{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:3px;padding:12px 14px}
+.metric.good{border-left-color:var(--good)} .metric.bad{border-left-color:var(--bad)}
+.metric .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.metric .v{font-family:var(--font-num);font-size:27px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.metric .v small{font-size:15px;color:var(--muted)}
+.metric .n{font-size:11.5px;color:var(--muted)}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:16px;min-width:0}
+.panel+.panel,.stack{margin-top:18px}
+.panel h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 4px;font-weight:600}
+.panel .cap{font-size:12.5px;color:var(--muted);margin:0 0 12px;max-width:80ch}
+svg.map{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  font-weight:600;padding:0 8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right}
+td.num{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+td.route{font-family:var(--font-num);font-size:11.5px;color:var(--muted);line-height:1.45}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--sunken)}
+tr.focus td{background:var(--accent-soft)!important}
+.pill{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 7px;border-radius:2px;white-space:nowrap}
+.pill.pass{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.pill.fail{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.pill.gone{background:var(--sunken);color:var(--muted)}
+tr.ishub td{color:var(--muted)}
+.hubdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hub);margin-right:6px;vertical-align:middle}
+.rowhint{font-size:11.5px;color:var(--muted);margin-top:10px}
+
+table.iter td,table.iter th{text-align:center;white-space:nowrap}
+table.iter td{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+table.iter td:first-child,table.iter th:first-child{text-align:left}
+table.iter td.past{color:var(--muted)}
+table.iter td.now{background:var(--accent-soft);color:var(--accent);font-weight:700}
+table.iter td.settledname{text-align:left;font-family:var(--font-ui);font-weight:600}
+table.hubs tr.cur td{font-weight:600}
+
+.note{background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:3px;padding:14px 16px;margin-top:18px}
+.note h3{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.note p{margin:0 0 8px;font-size:14px;max-width:76ch}
+.note p:last-child{margin-bottom:0}
+.note b{font-weight:600}
+.warn{background:color-mix(in srgb,var(--bad) 9%,transparent);border-left-color:var(--bad)}
+details{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+summary{padding:13px 16px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ ";color:var(--accent);font-family:var(--font-num);font-weight:700}
+details[open] summary::before{content:"\2212 "}
+details .body{padding:0 16px 16px}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+@media(max-width:860px){.cols{grid-template-columns:1fr}.controls{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Sweetheart Kitchen &middot; The Network Audit &middot; Tab 2</div>
+  <h1>Service coverage</h1>
+  <p class="sub">Which kitchens can the hub reach inside the service promise, and by which route? Shortest paths are computed with Dijkstra's algorithm over the corridors that survive the threshold.</p>
+  <p class="byline">Routing Analyst: <b>Sanjay Seemakurti</b> &nbsp;·&nbsp; 21 drive times from Google Maps, one time of day, treated as equal in both directions</p>
+</header>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="hub">Hub branch</label>
+    <select id="hub"></select>
+    <div class="hint">Stock moves out from here</div>
+  </div>
+  <div class="ctl">
+    <label for="promise">Service promise</label>
+    <div class="val"><span id="promiseVal">20</span> min</div>
+    <input type="range" id="promise" min="5" max="60" step="1" value="20">
+    <div class="hint">Pass = the van arrives in this many minutes or fewer</div>
+  </div>
+  <div class="ctl">
+    <label for="thresh">Threshold X</label>
+    <div class="val"><span id="threshVal">26</span> min</div>
+    <input type="range" id="thresh" min="12" max="42" step="1" value="26">
+    <div class="hint">A corridor exists only if the drive is under X</div>
+  </div>
+  <div class="ctl wide">
+    <span class="lbl" id="closeLbl">Close a kitchen &mdash; what if it shut tomorrow?</span>
+    <div class="chips" id="chips" role="group" aria-labelledby="closeLbl"></div>
+    <div class="spof" id="spof"></div>
+  </div>
+</div>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="cols">
+  <div class="panel">
+    <h2>Network from the hub</h2>
+    <p class="cap" id="mapCap">Blue lines are the fastest route from the hub to each kitchen.</p>
+    <svg class="map" id="map" viewBox="0 0 540 560" role="img" aria-labelledby="mapTitle"><title id="mapTitle">Map of the seven kitchens with the fastest route from the hub to each</title></svg>
+    <div class="legend">
+      <span><i style="background:var(--accent)"></i>Fastest route from hub</span>
+      <span><i style="background:var(--grid)"></i>Other corridor</span>
+      <span><i style="background:var(--hub);width:9px;height:9px;border-radius:50%"></i>Hub</span>
+      <span><i style="background:var(--good);width:9px;height:9px;border-radius:50%"></i>Pass</span>
+      <span><i style="background:var(--bad);width:9px;height:9px;border-radius:50%"></i>Fail</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Time and route to every branch</h2>
+    <p class="cap">Click a row to trace that route on the map. Click it again to clear.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Branch</th><th class="num">Min</th><th>Fastest route</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div class="note" id="telling">
+  <h3>What this is telling you</h3>
+  <p id="tellingBody"></p>
+</div>
+
+<div class="panel stack">
+  <h2>Dijkstra, step by step</h2>
+  <p class="cap">One row per iteration, exactly as on the hand-trace worksheet. Each row shows the tentative time to every kitchen at the start of that iteration; the highlighted cell is the kitchen settled next. &infin; means not yet reached. Compare this row by row with the handwritten sheet for Tab 4.</p>
+  <div class="tablewrap"><table class="iter">
+    <thead id="iterHead"></thead><tbody id="iterBody"></tbody>
+  </table></div>
+</div>
+
+<div class="panel stack">
+  <h2>Choosing the hub</h2>
+  <p class="cap">Every kitchen tried as the hub, at the current threshold and promise. The lowest average is the strongest case for the hub. Click a row to make it the hub.</p>
+  <div class="tablewrap"><table class="hubs">
+    <thead><tr><th>Hub</th><th class="num">Average min</th><th class="num">Slowest</th><th class="num" id="hubPassHead">Pass</th><th class="num">Via another kitchen</th></tr></thead>
+    <tbody id="hubRows"></tbody>
+  </table></div>
+</div>
+
+<details>
+  <summary>Why the minimum network is not a routing map</summary>
+  <div class="body">
+    <p style="font-size:14px;color:var(--muted);margin:0 0 12px;max-width:72ch">Tab 1 builds the cheapest set of corridors that still reaches every kitchen. Travelling along only those corridors is slower, because Kruskal minimises what you build, not how far anyone drives. Every pair below loses time if the minimum network is all you have.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Pair</th><th class="num">Direct</th><th class="num">Via min. network</th><th class="num">Extra</th><th>Forced path</th></tr></thead>
+      <tbody id="mstRows"></tbody>
+    </table></div>
+  </div>
+</details>
+
+<footer>Drive times collected by the Data Lead from Google Maps. No distance on this page is invented. Dijkstra and Kruskal are implemented in the page itself; move any control and every number above is recomputed.</footer>
+</div>
+
+<script>
+const BRANCHES=["Business Bay","Al Warqa","Deira","Sharjah","Dubai Marina","DSO","Al Barsha"];
+const COORDS={"Business Bay":[25.1845,55.2721],"Al Warqa":[25.1633,55.4190],"Deira":[25.2640,55.3317],
+  "Sharjah":[25.3463,55.4209],"Dubai Marina":[25.0782,55.1401],"DSO":[25.1278,55.3813],"Al Barsha":[25.1124,55.2062]};
+const TIMES=[["Business Bay","Al Warqa",21],["Business Bay","Deira",16],["Business Bay","Sharjah",29],
+["Business Bay","Dubai Marina",20],["Business Bay","DSO",22],["Business Bay","Al Barsha",15],
+["Al Warqa","Deira",23],["Al Warqa","Sharjah",27],["Al Warqa","Dubai Marina",36],["Al Warqa","DSO",13],
+["Al Warqa","Al Barsha",29],["Deira","Sharjah",17],["Deira","Dubai Marina",28],["Deira","DSO",24],
+["Deira","Al Barsha",23],["Sharjah","Dubai Marina",41],["Sharjah","DSO",29],["Sharjah","Al Barsha",36],
+["Dubai Marina","DSO",34],["Dubai Marina","Al Barsha",13],["DSO","Al Barsha",27]];
+// label offset [dx, dy, anchor] for each kitchen, chosen to sit clear of its corridors
+const LAB={"Sharjah":[0,-20,"middle"],"Deira":[-14,4,"end"],"Business Bay":[-17,-4,"end"],
+  "Al Warqa":[0,-18,"middle"],"DSO":[0,24,"middle"],"Al Barsha":[13,14,"start"],"Dubai Marina":[0,24,"middle"]};
+const INF=Infinity;
+const state={closed:new Set(),focus:null};
+
+function buildAdj(x,closed){
+  const a={};BRANCHES.forEach(b=>{if(!closed.has(b))a[b]={}});
+  for(const[u,v,m]of TIMES)if(m<x&&!closed.has(u)&&!closed.has(v)){a[u][v]=m;a[v][u]=m}
+  return a}
+
+// Dijkstra written out: the log records the table at the start of each iteration
+function dijkstra(adj,src){
+  const N=BRANCHES.filter(b=>b in adj);
+  const dist={},prev={},done=new Set(),log=[];
+  N.forEach(b=>{dist[b]=INF;prev[b]=null});dist[src]=0;
+  while(done.size<N.length){
+    let cur=null,best=INF;
+    for(const b of N)if(!done.has(b)&&dist[b]<best){best=dist[b];cur=b}
+    if(cur===null)break;                       // the rest cannot be reached
+    log.push({settled:cur,table:{...dist},done:new Set(done)});
+    done.add(cur);
+    for(const nb in adj[cur]){
+      const alt=dist[cur]+adj[cur][nb];
+      if(!done.has(nb)&&alt<dist[nb]){dist[nb]=alt;prev[nb]=cur}
+    }
+  }
+  return{dist,prev,log}
+}
+function pathTo(prev,src,t){
+  if(!(t in prev))return[];
+  const p=[];let n=t;while(n!==null){p.push(n);n=prev[n]}p.reverse();
+  return(p.length&&p[0]===src)?p:[]}
+
+function components(adj){
+  const seen=new Set(),out=[];
+  for(const s in adj){if(seen.has(s))continue;
+    const c=[],st=[s];seen.add(s);
+    while(st.length){const n=st.pop();c.push(n);
+      for(const m in adj[n])if(!seen.has(m)){seen.add(m);st.push(m)}}
+    out.push(c)}
+  return out}
+
+function kruskal(adj){
+  const seen=new Set(),edges=[];
+  for(const u in adj)for(const v in adj[u]){const k=[u,v].sort().join("|");
+    if(!seen.has(k)){seen.add(k);edges.push([u,v,adj[u][v]])}}
+  edges.sort((a,b)=>a[2]-b[2]);
+  const par={};for(const b in adj)par[b]=b;
+  const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
+  const tree=[];
+  for(const[u,v,w]of edges){const a=find(u),b=find(v);if(a!==b){par[a]=b;tree.push([u,v,w])}}
+  return tree}
+
+// equirectangular projection, longitude squeezed by cos(latitude)
+const K=Math.cos(25.2*Math.PI/180);
+const LA=Object.values(COORDS).map(c=>c[0]),LO=Object.values(COORDS).map(c=>c[1]*K);
+const la0=Math.min(...LA),la1=Math.max(...LA),lo0=Math.min(...LO),lo1=Math.max(...LO);
+const PAD=58,W=540,H=560;
+function proj(b){const[la,lo]=COORDS[b];
+  return[PAD+((lo*K-lo0)/(lo1-lo0))*(W-2*PAD), PAD+((la1-la)/(la1-la0))*(H-2*PAD)]}
+const NS="http://www.w3.org/2000/svg";
+function el(n,at){const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);return e}
+const halo={"paint-order":"stroke",stroke:"var(--surface)","stroke-width":4,"stroke-linejoin":"round"};
+
+function drawMap(adj,hub,prev,dist,promise){
+  const svg=document.getElementById("map");
+  while(svg.childNodes.length>1)svg.removeChild(svg.lastChild);
+  const tree=new Set(),focusSet=new Set();
+  for(const b in adj){const p=pathTo(prev,hub,b);
+    for(let i=0;i<p.length-1;i++)tree.add([p[i],p[i+1]].sort().join("|"))}
+  if(state.focus){const p=pathTo(prev,hub,state.focus);
+    for(let i=0;i<p.length-1;i++)focusSet.add([p[i],p[i+1]].sort().join("|"))}
+  const seen=new Set(),badges=[];
+  for(const u in adj)for(const v in adj[u]){
+    const k=[u,v].sort().join("|");if(seen.has(k))continue;seen.add(k);
+    const[x1,y1]=proj(u),[x2,y2]=proj(v),on=tree.has(k),foc=focusSet.has(k);
+    const dim=state.focus&&on&&!foc;
+    svg.appendChild(el("line",{x1,y1,x2,y2,stroke:on?"var(--accent)":"var(--grid)",
+      "stroke-width":foc?6:(on?4:1.4),"stroke-linecap":"round","stroke-dasharray":on?"":"5 5",
+      "stroke-opacity":dim?0.28:1}));
+    if(on)badges.push({x1,y1,x2,y2,w:adj[u][v],dim});
+  }
+  const placed=[];
+  for(const bd of badges){
+    let mx=(bd.x1+bd.x2)/2,my=(bd.y1+bd.y2)/2;
+    for(const t of[0.5,0.36,0.64,0.26,0.74]){
+      const cx=bd.x1+(bd.x2-bd.x1)*t,cy=bd.y1+(bd.y2-bd.y1)*t;
+      const okN=BRANCHES.every(b=>{const[px,py]=proj(b);return Math.hypot(px-cx,py-cy)>26});
+      const okB=placed.every(([bx,by])=>Math.hypot(bx-cx,by-cy)>30);
+      if(okN&&okB){mx=cx;my=cy;break}}
+    placed.push([mx,my]);
+    const g=el("g",{opacity:bd.dim?0.35:1});
+    g.appendChild(el("rect",{x:mx-13,y:my-9,width:26,height:16,rx:3,fill:"var(--surface)",stroke:"var(--accent)","stroke-width":1}));
+    const t=el("text",{x:mx,y:my+3,"text-anchor":"middle","font-size":11,"font-weight":600,fill:"var(--accent)","font-family":"var(--font-num)"});
+    t.textContent=bd.w;g.appendChild(t);svg.appendChild(g);
+  }
+  for(const b of BRANCHES){
+    const[x,y]=proj(b),isHub=b===hub,closed=state.closed.has(b);
+    const reach=!closed&&dist[b]<INF,ok=reach&&dist[b]<=promise;
+    const fill=closed?"var(--sunken)":isHub?"var(--hub)":(reach?(ok?"var(--good)":"var(--bad)"):"var(--grid)");
+    svg.appendChild(el("circle",{cx:x,cy:y,r:isHub?11:7.5,fill,
+      stroke:closed?"var(--muted)":"var(--surface)","stroke-width":closed?1.5:2.5,"stroke-dasharray":closed?"2 2":""}));
+    if(closed){svg.appendChild(el("path",{d:`M${x-4} ${y-4}L${x+4} ${y+4}M${x+4} ${y-4}L${x-4} ${y+4}`,stroke:"var(--muted)","stroke-width":1.6}))}
+    if(state.focus===b)svg.appendChild(el("circle",{cx:x,cy:y,r:13,fill:"none",stroke:"var(--accent)","stroke-width":2}));
+    const[dx,dy,anc]=LAB[b];
+    const n=el("text",{x:x+dx,y:y+dy,"text-anchor":anc,"font-size":12.5,"font-weight":600,
+      fill:closed?"var(--muted)":"var(--fg)",...halo});
+    n.textContent=b;svg.appendChild(n);
+    const lab=closed?"closed":isHub?"hub":(reach?dist[b]+" min":"unreachable");
+    const s=el("text",{x:x+dx,y:y+dy+14,"text-anchor":anc,"font-size":11,
+      fill:isHub?"var(--hub)":"var(--muted)","font-family":"var(--font-num)","font-weight":600,...halo});
+    s.textContent=lab;svg.appendChild(s);
+  }
+}
+
+function render(){
+  const hubSel=document.getElementById("hub");
+  const hub=hubSel.value;
+  state.closed.delete(hub);                                 // the hub itself can never be closed
+  if(state.focus&&(state.focus===hub||state.closed.has(state.focus)))state.focus=null;
+  const promise=+document.getElementById("promise").value;
+  const x=+document.getElementById("thresh").value;
+  document.getElementById("promiseVal").textContent=promise;
+  document.getElementById("threshVal").textContent=x;
+
+  // closure chips
+  document.getElementById("chips").innerHTML=BRANCHES.map(b=>
+    `<button type="button" class="chip" data-b="${b}" aria-pressed="${state.closed.has(b)}"${b===hub?' disabled title="The hub cannot be closed"':""}>${b}</button>`).join("");
+
+  const full=buildAdj(x,new Set());
+  const adj=buildAdj(x,state.closed);
+  const nRoutes=TIMES.filter(t=>t[2]<x&&!state.closed.has(t[0])&&!state.closed.has(t[1])).length;
+  const{dist,prev,log}=dijkstra(adj,hub);
+
+  // single point of failure on the full network at this X
+  const spof=document.getElementById("spof");
+  if(components(full).length>1){spof.innerHTML="At this threshold the network is already split, so there is no single point of failure to test.";}
+  else{
+    const found=[];
+    for(const v of BRANCHES){const c=components(buildAdj(x,new Set([v])));
+      if(c.length>1){c.sort((a,b)=>b.length-a.length);found.push({v,cut:c.slice(1).flat()})}}
+    spof.innerHTML=found.length
+      ?"Single point of failure at X = "+x+": "+found.map(f=>`<b>${f.v}</b> (closing it cuts off ${f.cut.join(", ")})`).join("; ")+". Try closing it."
+      :"At X = "+x+" no single kitchen can cut the network in two.";
+  }
+
+  const others=BRANCHES.filter(b=>b!==hub);
+  const open=others.filter(b=>!state.closed.has(b));
+  const reach=open.filter(b=>dist[b]<INF);
+  const pass=reach.filter(b=>dist[b]<=promise);
+  const fail=reach.filter(b=>dist[b]>promise);
+  const gone=open.filter(b=>dist[b]===INF);
+  const mean=reach.length?reach.reduce((s,b)=>s+dist[b],0)/reach.length:0;
+  const N=open.length;
+
+  document.getElementById("metrics").innerHTML=`
+    <div class="metric good"><div class="k">Within ${promise} min</div><div class="v">${pass.length} <small>of ${N}</small></div><div class="n">meet the promise</div></div>
+    <div class="metric bad"><div class="k">Miss the promise</div><div class="v">${fail.length+gone.length} <small>of ${N}</small></div><div class="n">${gone.length?gone.length+" cannot be reached":"Tab 3 can fund these"}</div></div>
+    <div class="metric"><div class="k">Average from hub</div><div class="v">${reach.length?mean.toFixed(1):"—"}</div><div class="n">minutes</div></div>
+    <div class="metric"><div class="k">Corridors at X=${x}</div><div class="v">${nRoutes} <small>of 21</small></div><div class="n">${state.closed.size?state.closed.size+" kitchen"+(state.closed.size>1?"s":"")+" closed":(gone.length?"network is split":"network connected")}</div></div>`;
+
+  // route table
+  const order=[...open].sort((a,b)=>(dist[a]===INF?1e9:dist[a])-(dist[b]===INF?1e9:dist[b]));
+  const closedRows=others.filter(b=>state.closed.has(b));
+  document.getElementById("rows").innerHTML=
+    `<tr class="ishub"><td><span class="hubdot"></span>${hub}</td><td class="num">0</td><td class="route">hub</td><td><span class="pill gone">HUB</span></td></tr>`+
+    order.map(b=>{
+      const r=pathTo(prev,hub,b),un=dist[b]===INF;
+      const st=un?'<span class="pill gone">UNREACHABLE</span>':
+        (dist[b]<=promise?'<span class="pill pass">PASS</span>':'<span class="pill fail">FAIL</span>');
+      const f=state.focus===b;
+      return `<tr class="click${f?" focus":""}" data-b="${b}" tabindex="0" aria-pressed="${f}"><td>${b}</td><td class="num">${un?"—":dist[b]}</td>
+        <td class="route">${un?"no route at this threshold":r.join(" → ")+(r.length>2?` <b style="color:var(--fg)">(${r.length-1} legs)</b>`:"")}</td>
+        <td>${st}</td></tr>`}).join("")+
+    closedRows.map(b=>`<tr><td style="color:var(--muted)">${b}</td><td class="num" style="color:var(--muted)">—</td><td class="route">closed in this scenario</td><td><span class="pill gone">CLOSED</span></td></tr>`).join("");
+
+  // what this is telling you
+  const t=document.getElementById("telling"),tb=document.getElementById("tellingBody");
+  const fullRes=dijkstra(full,hub);
+  const cutByClosure=gone.filter(b=>fullRes.dist[b]<INF);
+  const parts=[];
+  if(state.closed.size){
+    const names=[...state.closed].join(" and ");
+    parts.push(cutByClosure.length
+      ?`<b>Closing ${names} cuts off ${cutByClosure.join(", ")}</b>: no corridor under ${x} minutes reaches ${cutByClosure.length>1?"them":"it"} any more. That is a single point of failure, and it is worth reporting.`
+      :`With ${names} closed, every remaining kitchen can still be reached.`);
+  }
+  if(gone.length&&!cutByClosure.length){
+    parts.push(`At X = ${x} minutes the network is <b>split</b>. ${gone.join(", ")} cannot be reached from ${hub} at all. Raise the threshold until the network holds together, and report that finding.`);
+  }
+  if(reach.length){
+    if(fail.length===0){
+      parts.push(`Every reachable kitchen is within ${promise} minutes of ${hub}, so nothing fails and Tab 3 has nothing to fund. Tighten the promise until roughly half fail.`);
+    }else{
+      const worst=[...reach].sort((a,b)=>dist[b]-dist[a])[0];
+      const multi=reach.filter(b=>pathTo(prev,hub,b).length>2);
+      let m=`From <b>${hub}</b>, ${pass.length} of ${N} kitchens are reached inside ${promise} minutes and ${fail.length} are not: <b>${fail.join(", ")}</b>. Those are the branches Tab 3 can spend the budget on. The slowest is <b>${worst}</b> at ${dist[worst]} minutes`;
+      m+=multi.length?(multi.length===1
+          ?`, and it is the only kitchen the van cannot reach without passing through another: ${pathTo(prev,hub,multi[0]).join(" → ")}.`
+          :`. ${multi.length} kitchens need an intermediate stop: ${multi.map(b=>pathTo(prev,hub,b).join(" → ")).join("; ")}.`)
+        :`, and every kitchen is reached directly, with no intermediate stop.`;
+      parts.push(m);
+    }
+  }
+  t.className="note"+((gone.length||fail.length===0)?" warn":"");
+  tb.innerHTML=parts.join(" ");
+
+  // iteration table
+  const cols=BRANCHES.filter(b=>b in adj);
+  document.getElementById("iterHead").innerHTML=`<tr><th>Iter</th>${cols.map(b=>`<th>${b}</th>`).join("")}<th style="text-align:left">Settled</th></tr>`;
+  document.getElementById("iterBody").innerHTML=log.map((e,i)=>
+    `<tr><td>${i+1}</td>${cols.map(b=>{
+      const v=e.table[b],cls=b===e.settled?"now":(e.done.has(b)?"past":"");
+      return `<td class="${cls}">${v===INF?"∞":v}</td>`}).join("")}<td class="settledname">${e.settled}</td></tr>`).join("")+
+    (gone.length?`<tr><td colspan="${cols.length+2}" style="text-align:left;color:var(--muted);font-family:var(--font-ui)">Stops here: ${gone.join(", ")} still at ∞, so ${gone.length>1?"they cannot":"it cannot"} be reached.</td></tr>`:"");
+
+  // hub comparison
+  document.getElementById("hubPassHead").textContent=`Pass at ${promise} min`;
+  const hubRows=Object.keys(adj).map(h=>{
+    const r=dijkstra(adj,h),os=Object.keys(adj).filter(b=>b!==h),re=os.filter(b=>r.dist[b]<INF);
+    return{h,avg:re.length?re.reduce((s,b)=>s+r.dist[b],0)/re.length:INF,
+      slow:re.length?Math.max(...re.map(b=>r.dist[b])):INF,
+      pass:re.filter(b=>r.dist[b]<=promise).length,n:os.length,split:re.length<os.length,
+      via:re.filter(b=>pathTo(r.prev,h,b).length>2).length}});
+  hubRows.sort((a,b)=>(a.split-b.split)||(a.avg-b.avg));
+  document.getElementById("hubRows").innerHTML=hubRows.map((r,i)=>
+    `<tr class="click${r.h===hub?" cur focus":""}" data-hub="${r.h}" tabindex="0"><td>${r.h===hub?'<span class="hubdot"></span>':""}${r.h}${i===0&&!r.split?' <span class="pill pass">BEST</span>':""}</td>
+     <td class="num">${r.avg===INF?"—":r.avg.toFixed(1)}${r.split?' <span class="pill gone">SPLIT</span>':""}</td>
+     <td class="num">${r.slow===INF?"—":r.slow}</td><td class="num">${r.pass} of ${r.n}</td><td class="num">${r.via}</td></tr>`).join("");
+
+  // minimum network comparison, on the full network (Tab 1's view)
+  const tree=kruskal(full),madj={};BRANCHES.forEach(b=>madj[b]={});
+  tree.forEach(([u,v,w])=>{madj[u][v]=w;madj[v][u]=w});
+  const rowsM=[],seen2=new Set();
+  for(const u in full)for(const v in full[u]){
+    const k=[u,v].sort().join("|");if(seen2.has(k))continue;seen2.add(k);
+    const d2=dijkstra(madj,u);
+    if(d2.dist[v]>full[u][v]&&d2.dist[v]<INF)
+      rowsM.push({p:`${u} – ${v}`,d:full[u][v],m:d2.dist[v],x:d2.dist[v]-full[u][v],path:pathTo(d2.prev,u,v).join(" → ")});
+  }
+  rowsM.sort((a,b)=>b.x-a.x);
+  document.getElementById("mstRows").innerHTML=rowsM.length?rowsM.map(r=>
+    `<tr><td>${r.p}</td><td class="num">${r.d}</td><td class="num">${r.m}</td>
+     <td class="num" style="color:var(--bad)">+${r.x}</td><td class="route">${r.path}</td></tr>`).join("")
+    :`<tr><td colspan="5" style="color:var(--muted)">At this threshold the minimum network matches the direct route everywhere.</td></tr>`;
+
+  document.getElementById("mapCap").textContent=state.focus
+    ?`Tracing the route to ${state.focus}: ${pathTo(prev,hub,state.focus).join(" → ")}, ${dist[state.focus]} minutes.`
+    :"Blue lines are the fastest route from the hub to each kitchen.";
+  drawMap(adj,hub,prev,dist,promise);
+}
+
+const sel=document.getElementById("hub");
+BRANCHES.slice().sort().forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;
+  if(b==="Business Bay")o.selected=true;sel.appendChild(o)});
+["hub","promise","thresh"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+document.getElementById("chips").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-b]");if(!b||b.disabled)return;
+  const n=b.dataset.b;state.closed.has(n)?state.closed.delete(n):state.closed.add(n);render()});
+function rowAct(e){
+  const r=e.target.closest("tr[data-b],tr[data-hub]");if(!r)return;
+  if(r.dataset.hub){sel.value=r.dataset.hub;state.focus=null}
+  else state.focus=state.focus===r.dataset.b?null:r.dataset.b;
+  render()}
+for(const id of["rows","hubRows"]){
+  const tb=document.getElementById(id);
+  tb.addEventListener("click",rowAct);
+  tb.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();rowAct(e)}});
+}
+render();
+</script>
+</body></html>

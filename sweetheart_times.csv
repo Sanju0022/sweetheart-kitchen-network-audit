@@ -1,0 +1,22 @@
+From,To,Minutes
+Business Bay,Al Warqa,21
+Business Bay,Deira,16
+Business Bay,Sharjah,29
+Business Bay,Dubai Marina,20
+Business Bay,DSO,22
+Business Bay,Al Barsha,15
+Al Warqa,Deira,23
+Al Warqa,Sharjah,27
+Al Warqa,Dubai Marina,36
+Al Warqa,DSO,13
+Al Warqa,Al Barsha,29
+Deira,Sharjah,17
+Deira,Dubai Marina,28
+Deira,DSO,24
+Deira,Al Barsha,23
+Sharjah,Dubai Marina,41
+Sharjah,DSO,29
+Sharjah,Al Barsha,36
+Dubai Marina,DSO,34
+Dubai Marina,Al Barsha,13
+DSO,Al Barsha,27

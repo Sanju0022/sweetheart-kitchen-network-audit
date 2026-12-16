@@ -1,0 +1,14 @@
+Iteration,Settled branch,Neighbour checked,Corridor (min),Neighbour time before,Time via settled branch,Updated?,Result
+1,Business Bay,Al Barsha,20,inf,20,yes,inf -> 20
+1,Business Bay,Al Warqa,25,inf,25,yes,inf -> 25
+1,Business Bay,Deira,20,inf,20,yes,inf -> 20
+1,Business Bay,DSO,25,inf,25,yes,inf -> 25
+1,Business Bay,Dubai Marina,25,inf,25,yes,inf -> 25
+2,Al Barsha,Deira,30,20,50,no,keep 20
+2,Al Barsha,DSO,30,25,50,no,keep 25
+2,Al Barsha,Dubai Marina,20,25,40,no,keep 25
+3,Deira,Al Warqa,25,25,45,no,keep 25
+3,Deira,DSO,30,25,50,no,keep 25
+3,Deira,Sharjah,25,inf,45,yes,inf -> 45
+4,Al Warqa,DSO,20,25,45,no,keep 25
+4,Al Warqa,Sharjah,30,45,55,no,keep 45

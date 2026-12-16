@@ -1,0 +1,8 @@
+Branch,Latitude,Longitude,Corridors at X,Neighbours at X (alphabetical),Total min to other 6 (all pairs),Role
+Al Barsha,25.0804034748563,55.2075021817486,4,Business Bay; Deira; DSO; Dubai Marina,185,
+Al Warqa,25.191459729431,55.4060303240806,4,Business Bay; Deira; DSO; Sharjah,175,
+Business Bay,25.1882568687977,55.2701761664082,5,Al Barsha; Al Warqa; Deira; DSO; Dubai Marina,150,HUB
+Deira,25.2751096179825,55.3283937799031,5,Al Barsha; Al Warqa; Business Bay; DSO; Sharjah,165,
+DSO,25.1194751601324,55.3957090240778,4,Al Barsha; Al Warqa; Business Bay; Deira,180,
+Dubai Marina,25.077623430843,55.1370658302073,2,Al Barsha; Business Bay,220,
+Sharjah,25.3490839567728,55.4093163087423,2,Al Warqa; Deira,235,

@@ -1,0 +1,15 @@
+Item,Value
+Company,Sweetheart Kitchen
+Routing Analyst,Sanjay Seemakurti
+Algorithm,Dijkstra's shortest path
+Hub,Business Bay
+Threshold X (min),31
+Corridors at X,13
+Service promise (min),20
+Pass at promise,2
+Fail at promise,4
+Average min from hub,26.7
+Slowest branch,"Sharjah (45 min, Business Bay -> Deira -> Sharjah)"
+Tie rule,Equal tentative times are settled in alphabetical order (same rule as the Data Lead DFS). Final times do not depend on the tie rule.
+Data status,Estimated range maximum - NOT Google Maps verified - all 21 times. Regenerate these files once real Google Maps times are in the Data Lead file.
+Source files,"data_lead_file.xlsx (times, coordinates); network_analyst_file.xlsx (minimum network for file 11)"

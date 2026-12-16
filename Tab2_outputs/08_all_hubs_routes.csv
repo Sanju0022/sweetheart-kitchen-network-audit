@@ -1,0 +1,43 @@
+Hub,To,Minutes,Route,Via
+Al Barsha,Al Warqa,45,Al Barsha -> Business Bay -> Al Warqa,2 legs
+Al Barsha,Business Bay,20,Al Barsha -> Business Bay,direct
+Al Barsha,Deira,30,Al Barsha -> Deira,direct
+Al Barsha,DSO,30,Al Barsha -> DSO,direct
+Al Barsha,Dubai Marina,20,Al Barsha -> Dubai Marina,direct
+Al Barsha,Sharjah,55,Al Barsha -> Deira -> Sharjah,2 legs
+Al Warqa,Al Barsha,45,Al Warqa -> Business Bay -> Al Barsha,2 legs
+Al Warqa,Business Bay,25,Al Warqa -> Business Bay,direct
+Al Warqa,Deira,25,Al Warqa -> Deira,direct
+Al Warqa,DSO,20,Al Warqa -> DSO,direct
+Al Warqa,Dubai Marina,50,Al Warqa -> Business Bay -> Dubai Marina,2 legs
+Al Warqa,Sharjah,30,Al Warqa -> Sharjah,direct
+Business Bay,Al Barsha,20,Business Bay -> Al Barsha,direct
+Business Bay,Al Warqa,25,Business Bay -> Al Warqa,direct
+Business Bay,Deira,20,Business Bay -> Deira,direct
+Business Bay,DSO,25,Business Bay -> DSO,direct
+Business Bay,Dubai Marina,25,Business Bay -> Dubai Marina,direct
+Business Bay,Sharjah,45,Business Bay -> Deira -> Sharjah,2 legs
+Deira,Al Barsha,30,Deira -> Al Barsha,direct
+Deira,Al Warqa,25,Deira -> Al Warqa,direct
+Deira,Business Bay,20,Deira -> Business Bay,direct
+Deira,DSO,30,Deira -> DSO,direct
+Deira,Dubai Marina,45,Deira -> Business Bay -> Dubai Marina,2 legs
+Deira,Sharjah,25,Deira -> Sharjah,direct
+DSO,Al Barsha,30,DSO -> Al Barsha,direct
+DSO,Al Warqa,20,DSO -> Al Warqa,direct
+DSO,Business Bay,25,DSO -> Business Bay,direct
+DSO,Deira,30,DSO -> Deira,direct
+DSO,Dubai Marina,50,DSO -> Business Bay -> Dubai Marina,2 legs
+DSO,Sharjah,50,DSO -> Al Warqa -> Sharjah,2 legs
+Dubai Marina,Al Barsha,20,Dubai Marina -> Al Barsha,direct
+Dubai Marina,Al Warqa,50,Dubai Marina -> Business Bay -> Al Warqa,2 legs
+Dubai Marina,Business Bay,25,Dubai Marina -> Business Bay,direct
+Dubai Marina,Deira,45,Dubai Marina -> Business Bay -> Deira,2 legs
+Dubai Marina,DSO,50,Dubai Marina -> Al Barsha -> DSO,2 legs
+Dubai Marina,Sharjah,70,Dubai Marina -> Business Bay -> Deira -> Sharjah,3 legs
+Sharjah,Al Barsha,55,Sharjah -> Deira -> Al Barsha,2 legs
+Sharjah,Al Warqa,30,Sharjah -> Al Warqa,direct
+Sharjah,Business Bay,45,Sharjah -> Deira -> Business Bay,2 legs
+Sharjah,Deira,25,Sharjah -> Deira,direct
+Sharjah,DSO,50,Sharjah -> Al Warqa -> DSO,2 legs
+Sharjah,Dubai Marina,70,Sharjah -> Deira -> Business Bay -> Dubai Marina,3 legs

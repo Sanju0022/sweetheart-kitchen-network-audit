@@ -1,0 +1,22 @@
+From,To,Estimated (min),Google Maps (min),Google typical range (min),Difference
+Al Warqa,Al Barsha,35,26,22-35,-9
+Al Warqa,Business Bay,25,22,18-30,-3
+Al Warqa,Deira,25,18,14-26,-7
+Al Warqa,Dubai Marina,40,35,26-40,-5
+Al Warqa,DSO,20,22,18-28,2
+Al Warqa,Sharjah,30,22,18-28,-8
+Al Barsha,Business Bay,20,16,12-20,-4
+Al Barsha,Deira,30,24,20-35,-6
+Al Barsha,Dubai Marina,20,12,9-16,-8
+Al Barsha,DSO,30,26,22-35,-4
+Al Barsha,Sharjah,50,35,28-40,-15
+Business Bay,Deira,20,18,14-26,-2
+Business Bay,Dubai Marina,25,22,18-30,-3
+Business Bay,DSO,25,24,18-35,-1
+Business Bay,Sharjah,35,28,22-35,-7
+Deira,Dubai Marina,35,35,24-45,0
+Deira,DSO,30,35,24-45,5
+Deira,Sharjah,25,20,14-28,-5
+Dubai Marina,DSO,40,35,26-40,-5
+Dubai Marina,Sharjah,60,35,30-45,-25
+DSO,Sharjah,35,35,26-40,0

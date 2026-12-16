@@ -1,0 +1,12 @@
+Promise (min),Branches within promise (of 6),Branches failing
+10,0,Al Barsha; Al Warqa; Deira; DSO; Dubai Marina; Sharjah
+15,0,Al Barsha; Al Warqa; Deira; DSO; Dubai Marina; Sharjah
+20,2,Al Warqa; DSO; Dubai Marina; Sharjah
+25,5,Sharjah
+30,5,Sharjah
+35,5,Sharjah
+40,5,Sharjah
+45,6,
+50,6,
+55,6,
+60,6,

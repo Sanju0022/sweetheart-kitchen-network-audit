@@ -1,0 +1,8 @@
+From,To,Direct corridor (min),Along minimum network (min),Extra (min),Path forced by minimum network
+Al Warqa,Sharjah,30,70,40,Al Warqa -> Business Bay -> Deira -> Sharjah
+Al Barsha,DSO,30,65,35,Al Barsha -> Business Bay -> Al Warqa -> DSO
+Deira,DSO,30,65,35,Deira -> Business Bay -> Al Warqa -> DSO
+Al Warqa,Deira,25,45,20,Al Warqa -> Business Bay -> Deira
+Business Bay,DSO,25,45,20,Business Bay -> Al Warqa -> DSO
+Business Bay,Dubai Marina,25,40,15,Business Bay -> Al Barsha -> Dubai Marina
+Al Barsha,Deira,30,40,10,Al Barsha -> Business Bay -> Deira

@@ -1,0 +1,7 @@
+Branch,Minutes from Business Bay,Fastest route,Via,Previous branch,Status at 20-min promise
+Al Barsha,20,Business Bay -> Al Barsha,direct,Business Bay,PASS
+Deira,20,Business Bay -> Deira,direct,Business Bay,PASS
+Al Warqa,25,Business Bay -> Al Warqa,direct,Business Bay,FAIL
+DSO,25,Business Bay -> DSO,direct,Business Bay,FAIL
+Dubai Marina,25,Business Bay -> Dubai Marina,direct,Business Bay,FAIL
+Sharjah,45,Business Bay -> Deira -> Sharjah,2 legs,Deira,FAIL
